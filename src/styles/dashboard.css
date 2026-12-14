@@ -717,6 +717,7 @@
 }
 
 .dashboard-weather-pill {
+  max-width: 100%;
   display: inline-flex;
   align-items: center;
   gap: 0.4375rem;
@@ -777,6 +778,8 @@
 }
 
 .dashboard-weather-city {
+  overflow: hidden;
+  text-overflow: ellipsis;
   font-weight: 600;
   color: var(--color-text-primary);
 }
@@ -883,7 +886,7 @@
 
 .dashboard-weather-days {
   display: grid;
-  grid-template-columns: repeat(7, minmax(84px, 1fr));
+  grid-template-columns: repeat(7, minmax(104px, 1fr));
   gap: 0.5rem;
   overflow-x: auto;
 }
@@ -912,7 +915,7 @@
 .dashboard-weather-day-icon {
   display: grid;
   place-items: center;
-  height: 26px;
+  height: 48px;
   color: var(--color-accent-blue);
 }
 
@@ -921,9 +924,9 @@
   color: var(--color-text-tertiary);
   line-height: 1.2;
   max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  min-height: 2.4em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
 }
 
 .dashboard-weather-day-temps {

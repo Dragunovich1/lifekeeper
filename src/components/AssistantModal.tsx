@@ -1,3 +1,4 @@
+import { Mascot } from './Mascot'
 import { useState, useRef, useEffect, useMemo } from 'react'
 import { Modal } from './Modal'
 import { useAppData } from '../hooks/useAppData'
@@ -507,7 +508,7 @@ export const AssistantModal = ({ open, onClose }: AssistantModalProps) => {
             <div className="asst-typing">
               <div className="asst-avatar-slot">
                 <div className="asst-avatar">
-                  <img src="/brand/assistant.png?v=2" alt="Asistente LifeKeeper" />
+                  <Mascot pose="assistant" />
                 </div>
               </div>
               <div className="asst-typing-bubble" aria-label="El asistente está escribiendo">

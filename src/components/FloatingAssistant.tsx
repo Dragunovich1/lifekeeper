@@ -1,3 +1,4 @@
+import { Mascot } from './Mascot'
 import { useState, useEffect } from 'react'
 import { Sparkles, X } from 'lucide-react'
 
@@ -73,10 +74,7 @@ export const FloatingAssistant = ({ onClick }: FloatingAssistantProps) => {
         title="Asistente LifeKeeper (Ctrl+J)"
       >
         <div className="floating-assistant-avatar-inner">
-          <img
-            src="/brand/assistant.png?v=2"
-            alt="Asistente LifeKeeper"
-          />
+          <Mascot pose="assistant" />
         </div>
         <span className="floating-assistant-status-dot" aria-hidden />
       </button>

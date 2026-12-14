@@ -111,7 +111,7 @@ export const ShareModal = ({ open, onClose }: ShareModalProps) => {
           >
             <div style={{ position: 'relative', width: '100%', height: '140px', background: '#070b14', overflow: 'hidden' }}>
               <img
-                src="/brand/og-banner.png?v=2"
+                src="/brand/og-banner.png?v=3"
                 alt="LifeKeeper"
                 style={{ width: '100%', height: '100%', objectFit: 'cover' }}
               />

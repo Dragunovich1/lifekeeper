@@ -53,9 +53,9 @@ export interface LogoPreset {
 }
 
 export const LOGO_PRESETS: LogoPreset[] = [
-  { id: 'full', label: 'Completo', description: 'Isotipo + logotipo' },
-  { id: 'mark', label: 'Isotipo', description: 'Solo el perrito' },
-  { id: 'wordmark', label: 'Logotipo', description: 'Solo LifeKeeper' },
+  { id: 'full', label: 'Bicolor', description: 'LifeKeeper en dos tonos' },
+  { id: 'mark', label: 'Iniciales', description: 'LK en formato compacto' },
+  { id: 'wordmark', label: 'Monocromo', description: 'Un tono según el modo' },
 ]
 
 export type CurrencyCode = 'ARS' | 'USD' | 'EUR' | 'BRL' | 'CLP' | 'MXN' | 'COP' | 'UYU'

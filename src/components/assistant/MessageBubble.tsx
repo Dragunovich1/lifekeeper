@@ -1,3 +1,4 @@
+import { Mascot } from '../Mascot'
 import { useState } from 'react'
 import { ArrowUpRight, Check, Copy, User, Volume2, VolumeX } from 'lucide-react'
 import type { AssistantMessage } from '../../services/assistant/localAssistant'
@@ -60,7 +61,7 @@ export function MessageBubble({
                 <User size={18} color="#ffffff" />
               )
             ) : (
-              <img src="/brand/assistant.png?v=2" alt="Asistente LifeKeeper" />
+              <Mascot pose="assistant" />
             )}
           </div>
         )}

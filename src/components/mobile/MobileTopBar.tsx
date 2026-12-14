@@ -1,3 +1,5 @@
+import { Wordmark } from '../Wordmark'
+import { Mascot, MascotIcon } from '../Mascot'
 import { useEffect, useRef } from 'react'
 import { Bell, ChevronLeft, Moon, Sun, UserRound } from 'lucide-react'
 import type { NavSection, NavSubSection } from '../../navigation'
@@ -81,12 +83,7 @@ export const MobileTopBar = ({
             </button>
           ) : (
             <button className="mobile-brand-btn" onClick={onHome}>
-              <img
-                src="/brand/isotipo.png"
-                alt="LifeKeeper"
-                className="mobile-brand-icon"
-              />
-              <span className="mobile-brand-title">LifeKeeper</span>
+              <Wordmark variant={preferences.logo} />
             </button>
           )}
 
@@ -107,11 +104,7 @@ export const MobileTopBar = ({
             title="Asistente LifeKeeper"
           >
             <div className="mobile-assistant-avatar-wrapper">
-              <img
-                src="/brand/assistant.png?v=2"
-                alt="Asistente LifeKeeper"
-                className="mobile-assistant-avatar-img"
-              />
+              <Mascot pose="assistant" />
               <span className="mobile-assistant-status-dot" aria-hidden />
             </div>
           </button>
@@ -166,6 +159,7 @@ export const MobileTopBar = ({
                     className={`mobile-subnav-pill ${isActive ? 'active' : ''}`}
                     onClick={() => handlePillClick(sub.key)}
                   >
+                    {isActive && <MascotIcon name={sub.key} size={26} />}
                     <span>{sub.label}</span>
                   </button>
                 )

@@ -32,18 +32,24 @@ const FALLBACK_COORDS = {
   longitude: -58.2546,
 }
 
-export const describeWeatherCode = (code: number): string => {
-  if (code === 0) return 'Despejado'
-  if (code === 1) return 'Mayormente despejado'
-  if (code === 2) return 'Parcialmente nublado'
-  if (code === 3) return 'Nublado'
-  if (code === 45 || code === 48) return 'Niebla'
-  if (code >= 51 && code <= 57) return 'Llovizna'
-  if ((code >= 61 && code <= 67) || (code >= 80 && code <= 82)) return 'Lluvia'
-  if ((code >= 71 && code <= 77) || code === 85 || code === 86) return 'Nieve'
-  if (code >= 95) return 'Tormenta'
-  return 'Templado'
+export function weatherCondition(code: number, isDay = true) {
+  if (code === 0) return { label: 'Despejado', icon: isDay ? 'sun' : 'moon' }
+  if (code === 1) return { label: 'Mayormente despejado', icon: isDay ? 'fair' : 'fair-night' }
+  if (code === 2) return { label: 'Parcialmente nublado', icon: isDay ? 'partial' : 'partial-night' }
+  if (code === 3) return { label: 'Nublado', icon: 'cloudy' }
+  if (code === 45 || code === 48) return { label: 'Niebla', icon: 'fog' }
+  if (code === 56 || code === 57) return { label: 'Llovizna helada', icon: 'ice' }
+  if (code === 66 || code === 67) return { label: 'Lluvia helada', icon: 'ice' }
+  if (code >= 51 && code <= 55) return { label: 'Llovizna', icon: 'drizzle' }
+  if (code >= 61 && code <= 65) return { label: 'Lluvia', icon: 'rain' }
+  if (code >= 80 && code <= 82) return { label: 'Chaparrones', icon: 'showers' }
+  if ((code >= 71 && code <= 77) || code === 85 || code === 86) return { label: 'Nieve', icon: 'snow' }
+  if (code === 96 || code === 99) return { label: 'Tormenta con granizo', icon: 'hail' }
+  if (code >= 95) return { label: 'Tormenta', icon: 'storm' }
+  return { label: 'Templado', icon: 'mild' }
 }
+
+export const describeWeatherCode = (code: number) => weatherCondition(code).label
 
 const requestBrowserPosition = (): Promise<GeolocationPosition> =>
   new Promise((resolve, reject) => {

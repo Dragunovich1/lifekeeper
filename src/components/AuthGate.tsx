@@ -1,8 +1,13 @@
 import type { FormEvent, ReactNode } from 'react'
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { CloudDownload, Fingerprint, HeartPulse, LockKeyhole, Server, ShieldCheck } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import {
+  CalendarCheck, CloudDownload, Coins, Fingerprint, HeartPulse, LockKeyhole,
+  Mail, Moon, Settings, Sun,
+} from 'lucide-react'
 import { useAppDataUnsafe } from '../hooks/useAppData'
-import { loadProfileMeta, storeProfileMeta, type StoredProfileMeta } from '../utils/storage'
+import { loadProfileMeta, storeProfileMeta } from '../utils/storage'
+import { Wordmark } from './Wordmark'
+import { Mascot } from './Mascot'
 import { Footer } from './Footer'
 import { PasswordInput } from './PasswordInput'
 import { usePreferences } from '../preferences/context'
@@ -18,6 +23,9 @@ import { getCustomServerUrl, setCustomServerUrl } from '../services/api/apiConfi
 
 type AuthMode = 'unlock' | 'create' | 'restore'
 
+const rememberKey = 'lifekeeper:remember-user'
+const authPoses = { unlock: 'welcome', create: 'signup', restore: 'restore' } as const
+
 const initialSignup = {
   firstName: '',
   lastName: '',
@@ -28,18 +36,26 @@ const initialSignup = {
 }
 
 export const AuthGate = ({ children }: { children: ReactNode }) => {
-  const { data, masterPassword, hasVault, unlock, createVault, restoreFromCloud, error } = useAppDataUnsafe()
-  const { preferences } = usePreferences()
+  const { data, masterPassword } = useAppDataUnsafe()
+  return masterPassword && data ? <>{children}</> : <AuthScreen />
+}
+
+// Al bloquear la bóveda se monta un formulario nuevo, sin claves ni modos de la sesión anterior.
+function AuthScreen() {
+  const { hasVault, unlock, createVault, restoreFromCloud, error } = useAppDataUnsafe()
+  const { preferences, updatePreferences } = usePreferences()
   const isLightMode = preferences.mode === 'light'
-  const logoLoginSrc = isLightMode ? '/brand/logo-login-light.png?v=2' : '/brand/logo-login.png?v=2'
-  const markSrc = isLightMode ? '/brand/isotipo-light.png?v=2' : '/brand/isotipo.png?v=2'
-  const wordmarkSrc = isLightMode ? '/brand/wordmark-light.png?v=3' : '/brand/wordmark.png?v=2'
+  const [showHelp, setShowHelp] = useState(false)
+  const [rememberUser, setRememberUser] = useState(() => localStorage.getItem(rememberKey) !== 'false')
+  const [passwordFocused, setPasswordFocused] = useState(false)
   // Iniciamos siempre en 'unlock' para que desde el Smartphone o APK pueda entrar directo con su usuario/email
   const [mode, setMode] = useState<AuthMode>('unlock')
-  const [loginUsername, setLoginUsername] = useState('')
+  const [storedMeta] = useState(loadProfileMeta)
+  const [loginUsername, setLoginUsername] = useState(() =>
+    rememberUser ? storedMeta?.username || storedMeta?.email || '' : '',
+  )
   const [loginPassword, setLoginPassword] = useState('')
   const [signup, setSignup] = useState(initialSignup)
-  const [storedMeta, setStoredMeta] = useState<StoredProfileMeta | null>(null)
   const [localError, setLocalError] = useState<string | null>(null)
   const [isLoading, setIsLoading] = useState(false)
   const [showServerConfig, setShowServerConfig] = useState(false)
@@ -53,11 +69,6 @@ export const AuthGate = ({ children }: { children: ReactNode }) => {
     }
   })
   const [biometricsReady, setBiometricsReady] = useState(false)
-  const cardRef = useRef<HTMLElement | null>(null)
-  const previousRect = useRef<DOMRect | null>(null)
-  const morphAnimation = useRef<Animation | null>(null)
-
-  const showApp = Boolean(masterPassword && data)
 
   useEffect(() => {
     void isBiometricsAvailable().then((avail) => {
@@ -65,59 +76,16 @@ export const AuthGate = ({ children }: { children: ReactNode }) => {
     })
   }, [])
 
-  useEffect(() => {
-    const meta = loadProfileMeta()
-    setStoredMeta(meta)
-    if (meta?.username) {
-      setLoginUsername(meta.username)
-    } else if (meta?.email) {
-      setLoginUsername(meta.email)
-    }
-  }, [hasVault])
-
   const resetMessages = () => {
     setLocalError(null)
   }
 
-  const switchMode = (target?: AuthMode) => {
-    if (cardRef.current) {
-      previousRect.current = cardRef.current.getBoundingClientRect()
-    }
-    setMode((prev) => target ?? (prev === 'unlock' ? 'create' : 'unlock'))
+  const switchMode = (target: AuthMode) => {
+    setMode(target)
+    setPasswordFocused(false)
+    setShowHelp(false)
     resetMessages()
     setLoginPassword('')
-  }
-
-  // Morphea el contenedor al pasar entre login y creación de bóveda
-  useLayoutEffect(() => {
-    const card = cardRef.current
-    const previous = previousRect.current
-    previousRect.current = null
-    if (!card || !previous) return
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
-
-    const next = card.getBoundingClientRect()
-    if (Math.abs(previous.width - next.width) < 1 && Math.abs(previous.height - next.height) < 1) {
-      return
-    }
-
-    morphAnimation.current?.cancel()
-    card.classList.add('is-morphing')
-    const animation = card.animate(
-      [
-        { width: `${previous.width}px`, height: `${previous.height}px` },
-        { width: `${next.width}px`, height: `${next.height}px` },
-      ],
-      { duration: 420, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
-    )
-    morphAnimation.current = animation
-    animation.finished
-      .catch(() => undefined)
-      .finally(() => card.classList.remove('is-morphing'))
-  }, [mode])
-
-  if (showApp) {
-    return <>{children}</>
   }
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -271,7 +239,6 @@ export const AuthGate = ({ children }: { children: ReactNode }) => {
         email: signup.email.trim(),
       })
       storeProfileMeta(meta)
-      setStoredMeta(meta)
 
       // Descarga automática del Emergency Kit PDF
       void downloadEmergencyKitPdf({
@@ -285,10 +252,6 @@ export const AuthGate = ({ children }: { children: ReactNode }) => {
       if (biometricsReady) {
         void enrollBiometrics(signup.username.trim(), signup.email.trim())
       }
-
-      setSignup(initialSignup)
-      setLoginUsername(meta.username)
-      setLoginPassword('')
     } catch (err) {
       const message = err instanceof Error ? err.message : 'No pudimos crear la bóveda'
       setLocalError(message)
@@ -297,401 +260,387 @@ export const AuthGate = ({ children }: { children: ReactNode }) => {
     }
   }
 
+  const fieldPrefix = mode === 'restore' ? 'restore' : 'login'
+
   return (
     <div className="auth-layout">
-      <div className="auth-stage">
-        <section
-          ref={cardRef}
-          className={`auth-card${mode === 'create' ? ' auth-card-create' : ''}`}
-          aria-labelledby="auth-title"
-        >
-          <aside className="auth-brand-panel">
-            <div className={`auth-brand-logo is-${preferences.logo}`}>
-              {preferences.logo === 'full' ? (
-                <img src={logoLoginSrc} alt="LifeKeeper" />
-              ) : null}
-              {preferences.logo === 'mark' ? (
-                <img src={markSrc} alt="LifeKeeper" />
-              ) : null}
-              {preferences.logo === 'wordmark' ? (
-                <img src={wordmarkSrc} alt="LifeKeeper" />
-              ) : null}
+      <div className="auth-frame">
+        <main className="auth-stage">
+          <section
+            className={`auth-card auth-card-${mode}`}
+            aria-labelledby="auth-title"
+          >
+            <aside className="auth-brand-panel">
+              <div className="auth-illustration" aria-hidden>
+                <Mascot pose={passwordFocused ? 'privacy' : authPoses[mode]} />
+              </div>
+              <div className="auth-identity">
+                <Wordmark />
+                <p className="auth-brand-tagline">Tu centro privado para salud, finanzas y recuerdos.</p>
+              </div>
+              <ul className="auth-features">
+                <li><HeartPulse aria-hidden />Salud</li>
+                <li><Coins aria-hidden />Finanzas</li>
+                <li><CalendarCheck aria-hidden />Recordatorios</li>
+              </ul>
+            </aside>
+
+            <div className="auth-controls">
+              <div className="auth-theme" role="group" aria-label="Tema">
+                <button type="button" aria-pressed={isLightMode} aria-label="Modo claro"
+                  onClick={() => updatePreferences({ mode: 'light' })}>
+                  <Sun size={19} />
+                </button>
+                <button type="button" aria-pressed={!isLightMode} aria-label="Modo oscuro"
+                  onClick={() => updatePreferences({ mode: 'dark' })}>
+                  <Moon size={18} />
+                </button>
+              </div>
             </div>
-
-            <p className="auth-brand-tagline">
-              Tu centro privado para salud, finanzas y recuerdos.
-            </p>
-
-            <ul className="auth-brand-points">
-              <li>
-                <ShieldCheck size={16} aria-hidden />
-                <span>Cifrado Zero-Knowledge AES-256 con contraseña maestra</span>
-              </li>
-              <li>
-                <LockKeyhole size={16} aria-hidden />
-                <span>Sincronización cifrada entre Desktop y Smartphone</span>
-              </li>
-              <li>
-                <HeartPulse size={16} aria-hidden />
-                <span>Salud, finanzas y recordatorios en un solo lugar</span>
-              </li>
-            </ul>
-          </aside>
-
-          <div className="auth-form-panel" key={mode}>
-            <header className="auth-header">
-              <h1 className="auth-title" id="auth-title">
-                {mode === 'unlock'
-                  ? 'Iniciar sesión'
-                  : mode === 'restore'
-                    ? 'Sincronizar desde la nube'
-                    : 'Crear tu bóveda'}
-              </h1>
-              {mode === 'create' ? (
-                <p className="auth-subtitle">
-                  Completá tus datos y definí una contraseña maestra para empezar.
-                </p>
-              ) : mode === 'restore' ? (
-                <p className="auth-subtitle">
-                  Ingresá el usuario o correo de tu bóveda de Desktop y tu contraseña maestra.
-                </p>
-              ) : !hasVault ? (
-                <p className="auth-subtitle">
-                  Ingresá con tu usuario o email para abrir tu bóveda sincronizada en este dispositivo.
-                </p>
-              ) : null}
-            </header>
-
-            <form
-              className={`auth-form${mode === 'create' ? ' auth-form-create' : ''}`}
-              onSubmit={handleSubmit}
-              noValidate
-            >
-              {mode === 'restore' ? (
-                <>
-                  <div className="auth-field">
-                    <label className="auth-label" htmlFor="restore-email">
-                      Usuario o correo electrónico
-                    </label>
-                    <input
-                      id="restore-email"
-                      className="auth-input"
-                      type="text"
-                      autoComplete="username"
-                      spellCheck={false}
-                      value={loginUsername}
-                      onChange={(event) => setLoginUsername(event.target.value)}
-                      placeholder="Tu usuario o correo@dominio.com"
-                    />
-                  </div>
-                  <div className="auth-field">
-                    <label className="auth-label" htmlFor="restore-password">
-                      Contraseña maestra
-                    </label>
-                    <PasswordInput
-                      id="restore-password"
-                      autoComplete="current-password"
-                      value={loginPassword}
-                      onChange={(event) => setLoginPassword(event.target.value)}
-                      placeholder="Contraseña maestra de tu bóveda"
-                    />
-                  </div>
-                </>
-              ) : mode === 'unlock' ? (
-                <>
-                  <div className="auth-field">
-                    <label className="auth-label" htmlFor="login-username">
-                      Usuario o Email
-                    </label>
-                    <input
-                      id="login-username"
-                      className="auth-input"
-                      autoComplete="username"
-                      spellCheck={false}
-                      value={loginUsername}
-                      onChange={(event) => setLoginUsername(event.target.value)}
-                      placeholder="Usuario o correo registrado"
-                    />
-                  </div>
-                  <div className="auth-field">
-                    <label className="auth-label" htmlFor="login-password">
-                      Contraseña maestra
-                    </label>
-                    <PasswordInput
-                      id="login-password"
-                      autoComplete="current-password"
-                      value={loginPassword}
-                      onChange={(event) => setLoginPassword(event.target.value)}
-                      placeholder="Contraseña maestra"
-                    />
-                  </div>
-                </>
-              ) : (
-                <>
-                  <div className="auth-field">
-                    <label className="auth-label" htmlFor="signup-firstname">
-                      Nombre
-                    </label>
-                    <input
-                      id="signup-firstname"
-                      className="auth-input"
-                      autoComplete="given-name"
-                      value={signup.firstName}
-                      onChange={(event) => setSignup((prev) => ({ ...prev, firstName: event.target.value }))}
-                      placeholder="Ej. Daniel"
-                    />
-                  </div>
-                  <div className="auth-field">
-                    <label className="auth-label" htmlFor="signup-lastname">
-                      Apellido
-                    </label>
-                    <input
-                      id="signup-lastname"
-                      className="auth-input"
-                      autoComplete="family-name"
-                      value={signup.lastName}
-                      onChange={(event) => setSignup((prev) => ({ ...prev, lastName: event.target.value }))}
-                      placeholder="Ej. Díaz"
-                    />
-                  </div>
-                  <div className="auth-field">
-                    <label className="auth-label" htmlFor="signup-username">
-                      Usuario
-                    </label>
-                    <input
-                      id="signup-username"
-                      className="auth-input"
-                      autoComplete="username"
-                      spellCheck={false}
-                      value={signup.username}
-                      onChange={(event) => setSignup((prev) => ({ ...prev, username: event.target.value }))}
-                      placeholder="Elige un alias único"
-                    />
-                  </div>
-                  <div className="auth-field">
-                    <label className="auth-label" htmlFor="signup-email">
-                      Email de contacto
-                    </label>
-                    <input
-                      id="signup-email"
-                      className="auth-input"
-                      type="email"
-                      autoComplete="email"
-                      value={signup.email}
-                      onChange={(event) => setSignup((prev) => ({ ...prev, email: event.target.value }))}
-                      placeholder="correo@dominio.com"
-                    />
-                  </div>
-                  <div className="auth-field">
-                    <label className="auth-label" htmlFor="signup-password">
-                      Contraseña maestra
-                    </label>
-                    <PasswordInput
-                      id="signup-password"
-                      autoComplete="new-password"
-                      value={signup.password}
-                      onChange={(event) => setSignup((prev) => ({ ...prev, password: event.target.value }))}
-                      placeholder="Mínimo 12 caracteres"
-                    />
-                  </div>
-                  <div className="auth-field">
-                    <label className="auth-label" htmlFor="signup-confirm">
-                      Confirma tu contraseña
-                    </label>
-                    <PasswordInput
-                      id="signup-confirm"
-                      autoComplete="new-password"
-                      value={signup.confirm}
-                      onChange={(event) => setSignup((prev) => ({ ...prev, confirm: event.target.value }))}
-                      placeholder="Repite la contraseña"
-                    />
-                  </div>
-                </>
-              )}
-
-              {(localError || error) && (
-                <p className={`auth-error${mode === 'create' ? ' auth-field-full' : ''}`} role="alert">
-                  {localError || error}
-                </p>
-              )}
-
-              <button className="auth-submit" type="submit" disabled={isLoading}>
-                {isLoading
-                  ? 'Sincronizando bóveda...'
-                  : mode === 'unlock'
-                    ? 'Iniciar sesión'
+            <div className="auth-form-panel" key={mode}>
+              <header className="auth-header">
+                <h1 className="auth-title" id="auth-title">
+                  {mode === 'unlock'
+                    ? 'Iniciá sesión'
                     : mode === 'restore'
-                      ? 'Restaurar y sincronizar'
-                      : 'Crear bóveda segura'}
-              </button>
+                      ? 'Sincronizar desde la nube'
+                      : 'Crear tu bóveda'}
+                </h1>
+                <p className="auth-subtitle">
+                  {mode === 'create'
+                    ? 'Completá tus datos y elegí una contraseña maestra.'
+                    : mode === 'restore'
+                      ? 'Usá tu cuenta para vincular este dispositivo con tu bóveda.'
+                      : 'Ingresá con tu usuario o correo para abrir tu bóveda en este dispositivo.'}
+                </p>
+              </header>
 
-              {mode === 'unlock' && biometricsReady ? (
-                <button
-                  type="button"
-                  className="secondary-button"
-                  onClick={async () => {
-                    resetMessages()
-                    setIsLoading(true)
-                    try {
-                      const success = await authenticateWithBiometrics()
-                      if (success) {
-                        const cachedPwd = sessionStorage.getItem('lifekeeper_bio_pwd')
-                        if (cachedPwd) {
-                          await unlock(cachedPwd, loginUsername.trim())
+              <form
+                className={`auth-form${mode === 'create' ? ' auth-form-create' : ''}`}
+                onSubmit={handleSubmit}
+                onFocus={(event) => setPasswordFocused(Boolean(event.target.closest('.pw-wrap')))}
+                onBlur={() => setPasswordFocused(false)}
+                noValidate
+              >
+                {mode !== 'create' ? (
+                  <>
+                    <div className="auth-field">
+                      <label className="auth-label" htmlFor={`${fieldPrefix}-username`}>
+                        Usuario o correo electrónico
+                      </label>
+                      <div className="auth-control">
+                        <Mail size={20} aria-hidden />
+                        <input
+                          id={`${fieldPrefix}-username`}
+                          className="auth-input"
+                          autoComplete="username"
+                          autoCapitalize="none"
+                          spellCheck={false}
+                          value={loginUsername}
+                          onChange={(event) => setLoginUsername(event.target.value)}
+                          placeholder="Usuario o correo registrado"
+                        />
+                      </div>
+                    </div>
+                    <div className="auth-field">
+                      <label className="auth-label" htmlFor={`${fieldPrefix}-password`}>
+                        Contraseña maestra
+                      </label>
+                      <div className="auth-control">
+                        <LockKeyhole size={18} aria-hidden />
+                        <PasswordInput
+                          id={`${fieldPrefix}-password`}
+                          autoComplete="current-password"
+                          value={loginPassword}
+                          onChange={(event) => setLoginPassword(event.target.value)}
+                          placeholder="Contraseña maestra"
+                        />
+                      </div>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <div className="auth-field">
+                      <label className="auth-label" htmlFor="signup-firstname">
+                        Nombre
+                      </label>
+                      <input
+                        id="signup-firstname"
+                        className="auth-input"
+                        autoComplete="given-name"
+                        value={signup.firstName}
+                        onChange={(event) => setSignup((prev) => ({ ...prev, firstName: event.target.value }))}
+                        placeholder="Ej. Daniel"
+                      />
+                    </div>
+                    <div className="auth-field">
+                      <label className="auth-label" htmlFor="signup-lastname">
+                        Apellido
+                      </label>
+                      <input
+                        id="signup-lastname"
+                        className="auth-input"
+                        autoComplete="family-name"
+                        value={signup.lastName}
+                        onChange={(event) => setSignup((prev) => ({ ...prev, lastName: event.target.value }))}
+                        placeholder="Ej. Díaz"
+                      />
+                    </div>
+                    <div className="auth-field">
+                      <label className="auth-label" htmlFor="signup-username">
+                        Usuario
+                      </label>
+                      <input
+                        id="signup-username"
+                        className="auth-input"
+                        autoComplete="username"
+                        spellCheck={false}
+                        value={signup.username}
+                        onChange={(event) => setSignup((prev) => ({ ...prev, username: event.target.value }))}
+                        placeholder="Tu usuario"
+                      />
+                    </div>
+                    <div className="auth-field">
+                      <label className="auth-label" htmlFor="signup-email">
+                        Email de contacto
+                      </label>
+                      <input
+                        id="signup-email"
+                        className="auth-input"
+                        type="email"
+                        autoComplete="email"
+                        value={signup.email}
+                        onChange={(event) => setSignup((prev) => ({ ...prev, email: event.target.value }))}
+                        placeholder="mail@ejemplo.com"
+                      />
+                    </div>
+                    <div className="auth-field">
+                      <label className="auth-label" htmlFor="signup-password">
+                        Contraseña maestra
+                      </label>
+                      <PasswordInput
+                        id="signup-password"
+                        autoComplete="new-password"
+                        value={signup.password}
+                        onChange={(event) => setSignup((prev) => ({ ...prev, password: event.target.value }))}
+                        placeholder="12 caracteres o más"
+                      />
+                    </div>
+                    <div className="auth-field">
+                      <label className="auth-label" htmlFor="signup-confirm">
+                        Confirmá tu contraseña
+                      </label>
+                      <PasswordInput
+                        id="signup-confirm"
+                        autoComplete="new-password"
+                        value={signup.confirm}
+                        onChange={(event) => setSignup((prev) => ({ ...prev, confirm: event.target.value }))}
+                        placeholder="Repetí tu clave"
+                      />
+                    </div>
+                  </>
+                )}
+
+                {mode === 'unlock' && (
+                  <>
+                    <div className="auth-options">
+                      <label>
+                        <input
+                          type="checkbox"
+                          checked={rememberUser}
+                          onChange={(event) => {
+                            const remember = event.target.checked
+                            setRememberUser(remember)
+                            localStorage.setItem(rememberKey, String(remember))
+                          }}
+                        />
+                        Recordar usuario
+                      </label>
+                      <button
+                        className="auth-help"
+                        type="button"
+                        aria-expanded={showHelp}
+                        onClick={() => setShowHelp((current) => !current)}
+                      >
+                        ¿Olvidaste tu contraseña?
+                      </button>
+                    </div>
+                    {showHelp && (
+                      <p className="auth-guidance">
+                        Revisá si guardaste la contraseña maestra en tu gestor de contraseñas.
+                        Si tenés la bóveda abierta en otro dispositivo, podés exportar tus datos desde Utilidades → Respaldos.
+                        Para restaurar desde la nube también necesitás la contraseña maestra.
+                      </p>
+                    )}
+                  </>
+                )}
+
+                {(localError || error) && (
+                  <p className={`auth-error${mode === 'create' ? ' auth-field-full' : ''}`} role="alert">
+                    {localError || error}
+                  </p>
+                )}
+
+                <button className="auth-submit" type="submit" disabled={isLoading}>
+                  {isLoading
+                    ? 'Sincronizando bóveda...'
+                    : mode === 'unlock'
+                      ? 'Iniciar sesión'
+                      : mode === 'restore'
+                        ? 'Restaurar y sincronizar'
+                        : 'Crear bóveda segura'}
+                </button>
+
+                {mode === 'unlock' && biometricsReady ? (
+                  <button
+                    type="button"
+                    className="secondary-button"
+                    onClick={async () => {
+                      resetMessages()
+                      setIsLoading(true)
+                      try {
+                        const success = await authenticateWithBiometrics()
+                        if (success) {
+                          const cachedPwd = sessionStorage.getItem('lifekeeper_bio_pwd')
+                          if (cachedPwd) {
+                            await unlock(cachedPwd, loginUsername.trim())
+                          } else {
+                            setLocalError(
+                              'Identidad biométrica confirmada. Ingresá tu contraseña maestra para reactivar la sesión completa.',
+                            )
+                          }
                         } else {
-                          setLocalError(
-                            'Identidad biométrica confirmada. Ingresá tu contraseña maestra para reactivar la sesión completa.',
-                          )
+                          setLocalError('No se pudo verificar la identidad biométrica.')
                         }
-                      } else {
-                        setLocalError('No se pudo verificar la identidad biométrica.')
+                      } catch {
+                        setLocalError('Error al autenticar por biometría.')
+                      } finally {
+                        setIsLoading(false)
                       }
-                    } catch {
-                      setLocalError('Error al autenticar por biometría.')
-                    } finally {
-                      setIsLoading(false)
-                    }
-                  }}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: '0.5rem',
-                    width: '100%',
-                    padding: '0.65rem 1rem',
-                    fontSize: '0.875rem',
-                    marginTop: '0.5rem',
-                  }}
-                >
-                  <Fingerprint size={18} />
-                  <span>Desbloquear con Windows Hello / Huella</span>
-                </button>
-              ) : null}
-            </form>
+                    }}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: '0.5rem',
+                      width: '100%',
+                      padding: '0.65rem 1rem',
+                      fontSize: '0.875rem',
+                      marginTop: '0.5rem',
+                    }}
+                  >
+                    <Fingerprint size={18} />
+                    <span>Desbloquear con Windows Hello / Huella</span>
+                  </button>
+                ) : null}
+              </form>
 
-            <div className="auth-card-footer" style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem', alignItems: 'center' }}>
-              <button
-                className="auth-switch"
-                type="button"
-                onClick={() => switchMode(mode === 'unlock' ? 'create' : 'unlock')}
-              >
-                {mode === 'unlock'
-                  ? '¿No tenés cuenta? Creá una bóveda ahora'
-                  : 'Volver a iniciar sesión'}
-              </button>
-              {mode !== 'restore' && (
-                <button
-                  className="auth-switch"
-                  type="button"
-                  onClick={() => switchMode('restore')}
-                  style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}
-                >
-                  <CloudDownload size={14} />
-                  <span>Restaurar / vincular bóveda desde la nube</span>
-                </button>
-              )}
-
-              <button
-                type="button"
-                className="auth-switch"
-                onClick={() => setShowServerConfig((prev) => !prev)}
-                style={{ fontSize: '0.75rem', opacity: 0.75, display: 'inline-flex', alignItems: 'center', gap: '0.3rem', marginTop: '0.2rem' }}
-              >
-                <Server size={12} />
-                <span>{showServerConfig ? 'Ocultar servidor' : 'Configurar servidor (APK / Red local)'}</span>
-              </button>
-
-              {showServerConfig && (
-                <div
-                  style={{
-                    width: '100%',
-                    marginTop: '0.35rem',
-                    padding: '0.75rem',
-                    borderRadius: 'var(--radius-md)',
-                    background: 'rgba(15, 23, 42, 0.55)',
-                    border: '1px solid var(--color-border)',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: '0.5rem',
-                  }}
-                >
-                  <label style={{ fontSize: '0.75rem', color: 'var(--color-text-secondary)' }}>
-                    URL del Servidor LifeKeeper (vacío = automático):
-                  </label>
-                  <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
-                    <input
-                      type="url"
-                      className="auth-input"
-                      style={{ flex: 1, minWidth: '170px', fontSize: '0.8rem', padding: '0.4rem 0.6rem' }}
-                      placeholder="https://app.lifekeeper.lat o http://192.168.0.52"
-                      value={serverUrlInput}
-                      onChange={(e) => setServerUrlInput(e.target.value)}
-                    />
-                    <button
-                      type="button"
-                      className="secondary-button"
-                      style={{ fontSize: '0.75rem', padding: '0.4rem 0.75rem' }}
-                      onClick={() => {
-                        setCustomServerUrl(serverUrlInput)
-                        setServerSavedMsg('Servidor guardado')
-                        setTimeout(() => setServerSavedMsg(null), 2500)
-                      }}
-                    >
-                      Guardar
+              <div className="auth-card-footer">
+                <p>
+                  {mode === 'unlock' && '¿No tenés cuenta? '}
+                  <button
+                    className="auth-switch"
+                    type="button"
+                    onClick={() => switchMode(mode === 'unlock' ? 'create' : 'unlock')}
+                  >
+                    {mode === 'unlock' ? 'Creá tu bóveda' : 'Volver a iniciar sesión'}
+                  </button>
+                </p>
+                <div className="auth-tools">
+                  {mode !== 'restore' && (
+                    <button type="button" onClick={() => switchMode('restore')}>
+                      <CloudDownload size={20} aria-hidden />
+                      <span>Restaurar bóveda<span className="auth-extended"> desde la nube</span></span>
                     </button>
-                  </div>
-                  <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
-                    <button
-                      type="button"
-                      className="secondary-button"
-                      style={{ fontSize: '0.7rem', padding: '0.25rem 0.5rem' }}
-                      onClick={() => {
-                        setServerUrlInput('http://192.168.0.52')
-                        setCustomServerUrl('http://192.168.0.52')
-                        setServerSavedMsg('Usando LAN 192.168.0.52')
-                        setTimeout(() => setServerSavedMsg(null), 2500)
-                      }}
-                    >
-                      LAN (192.168.0.52)
-                    </button>
-                    <button
-                      type="button"
-                      className="secondary-button"
-                      style={{ fontSize: '0.7rem', padding: '0.25rem 0.5rem' }}
-                      onClick={() => {
-                        setServerUrlInput('https://app.lifekeeper.lat')
-                        setCustomServerUrl('https://app.lifekeeper.lat')
-                        setServerSavedMsg('Usando app.lifekeeper.lat')
-                        setTimeout(() => setServerSavedMsg(null), 2500)
-                      }}
-                    >
-                      Dominio (app.lifekeeper.lat)
-                    </button>
-                    <button
-                      type="button"
-                      className="secondary-button"
-                      style={{ fontSize: '0.7rem', padding: '0.25rem 0.5rem' }}
-                      onClick={() => {
-                        setServerUrlInput('')
-                        setCustomServerUrl(null)
-                        setServerSavedMsg('Modo automático activo')
-                        setTimeout(() => setServerSavedMsg(null), 2500)
-                      }}
-                    >
-                      Automático
-                    </button>
-                  </div>
-                  {serverSavedMsg && (
-                    <span style={{ fontSize: '0.75rem', color: 'var(--color-success)' }}>{serverSavedMsg}</span>
                   )}
+                  <button
+                    type="button"
+                    onClick={() => setShowServerConfig((prev) => !prev)}
+                    aria-expanded={showServerConfig}
+                  >
+                    <Settings size={18} aria-hidden />
+                    {showServerConfig ? 'Ocultar servidor' : 'Configurar servidor'}
+                  </button>
                 </div>
-              )}
+                {showServerConfig && (
+                  <div className="auth-server">
+                    <label htmlFor="auth-server-url">URL del servidor (dejá en blanco para usar el modo automático)</label>
+                    <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
+                      <input
+                        id="auth-server-url"
+                        type="url"
+                        className="auth-input"
+                        style={{ flex: 1, minWidth: '170px', fontSize: '0.8rem', padding: '0.4rem 0.6rem' }}
+                        placeholder="https://app.lifekeeper.lat o http://192.168.0.52"
+                        value={serverUrlInput}
+                        onChange={(e) => setServerUrlInput(e.target.value)}
+                      />
+                      <button
+                        type="button"
+                        className="secondary-button"
+                        style={{ fontSize: '0.75rem', padding: '0.4rem 0.75rem' }}
+                        onClick={() => {
+                          setCustomServerUrl(serverUrlInput)
+                          setServerSavedMsg('Servidor guardado')
+                          setTimeout(() => setServerSavedMsg(null), 2500)
+                        }}
+                      >
+                        Guardar
+                      </button>
+                    </div>
+                    <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
+                      <button
+                        type="button"
+                        className="secondary-button"
+                        style={{ fontSize: '0.7rem', padding: '0.25rem 0.5rem' }}
+                        onClick={() => {
+                          setServerUrlInput('http://192.168.0.52')
+                          setCustomServerUrl('http://192.168.0.52')
+                          setServerSavedMsg('Usando LAN 192.168.0.52')
+                          setTimeout(() => setServerSavedMsg(null), 2500)
+                        }}
+                      >
+                        LAN (192.168.0.52)
+                      </button>
+                      <button
+                        type="button"
+                        className="secondary-button"
+                        style={{ fontSize: '0.7rem', padding: '0.25rem 0.5rem' }}
+                        onClick={() => {
+                          setServerUrlInput('https://app.lifekeeper.lat')
+                          setCustomServerUrl('https://app.lifekeeper.lat')
+                          setServerSavedMsg('Usando app.lifekeeper.lat')
+                          setTimeout(() => setServerSavedMsg(null), 2500)
+                        }}
+                      >
+                        Dominio (app.lifekeeper.lat)
+                      </button>
+                      <button
+                        type="button"
+                        className="secondary-button"
+                        style={{ fontSize: '0.7rem', padding: '0.25rem 0.5rem' }}
+                        onClick={() => {
+                          setServerUrlInput('')
+                          setCustomServerUrl(null)
+                          setServerSavedMsg('Modo automático activo')
+                          setTimeout(() => setServerSavedMsg(null), 2500)
+                        }}
+                      >
+                        Automático
+                      </button>
+                    </div>
+                    {serverSavedMsg && (
+                      <span style={{ fontSize: '0.75rem', color: 'var(--color-success)' }}>{serverSavedMsg}</span>
+                    )}
+                  </div>
+                )}
+              </div>
             </div>
-          </div>
-        </section>
-      </div>
+          </section>
+        </main>
 
-      <Footer />
+        <Footer className="auth-footer" />
+      </div>
     </div>
   )
 }

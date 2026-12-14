@@ -123,7 +123,7 @@ function emailLayout(title, bodyContent, isAlert = false) {
                 <table cellpadding="0" cellspacing="0">
                   <tr>
                     <td style="padding-right: 12px; vertical-align: middle;">
-                      <img src="https://app.lifekeeper.lat/brand/isotipo.png?v=2" alt="LifeKeeper" width="36" height="36" style="display: block; border-radius: 8px;" />
+                      <img src="https://app.lifekeeper.lat/brand/isotipo.png?v=3" alt="LifeKeeper" width="36" height="36" style="display: block; border-radius: 8px;" />
                     </td>
                     <td style="vertical-align: middle;">
                       <h1 class="brand-title">Life<span class="brand-accent">Keeper</span></h1>

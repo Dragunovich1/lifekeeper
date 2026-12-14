@@ -73,7 +73,7 @@ const clearWebTimers = () => {
 
 function showWeb(n: Pick<PlannedNotification, 'title' | 'body' | 'key'>) {
   try {
-    new Notification(n.title, { body: n.body, tag: n.key, icon: '/brand/assistant.png' })
+    new Notification(n.title, { body: n.body, tag: n.key, icon: '/brand/mascot/assistant.webp' })
   } catch {
     /* algunos navegadores móviles exigen un service worker */
   }

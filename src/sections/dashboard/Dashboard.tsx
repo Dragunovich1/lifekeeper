@@ -1,3 +1,5 @@
+import { MascotIcon } from '../../components/Mascot'
+import { describeWeatherCode, weatherCondition } from '../../services/api/weather'
 import { isTouchPrimary } from '../../services/platform'
 import {
   useCallback,
@@ -15,11 +17,6 @@ import {
   BellRing,
   CheckCircle2,
   ChevronDown,
-  Cloud,
-  CloudFog,
-  CloudLightning,
-  CloudRain,
-  CloudSun,
   Compass,
   Droplets,
   Dumbbell,
@@ -31,15 +28,12 @@ import {
   KeyRound,
   LocateFixed,
   MapPin,
-  Moon,
   Pill,
   RefreshCw,
   Scale,
   Search,
   Share2,
-  Snowflake,
   Sparkles,
-  Sun,
   Thermometer,
   UserRound,
   Wallet,
@@ -82,13 +76,13 @@ type WeatherPreviewMode =
 
 const WEATHER_PREVIEW_OPTIONS: Array<{ value: WeatherPreviewMode; label: string }> = [
   { value: 'auto', label: 'Automático' },
-  { value: 'rain', label: '🌧️ Lluvia en vidrio' },
-  { value: 'storm', label: '⛈️ Tormenta' },
-  { value: 'clear-day', label: '☀️ Despejado' },
-  { value: 'clear-night', label: '🌙 Noche despejada' },
-  { value: 'cloudy', label: '☁️ Nublado' },
-  { value: 'fog', label: '🌫️ Niebla' },
-  { value: 'snow', label: '❄️ Nieve' },
+  { value: 'rain', label: 'Lluvia en vidrio' },
+  { value: 'storm', label: 'Tormenta' },
+  { value: 'clear-day', label: 'Despejado' },
+  { value: 'clear-night', label: 'Noche despejada' },
+  { value: 'cloudy', label: 'Nublado' },
+  { value: 'fog', label: 'Niebla' },
+  { value: 'snow', label: 'Nieve' },
 ]
 
 interface GlassDropSpec {
@@ -263,33 +257,6 @@ const getWeatherKind = (code: number): WeatherKind => {
   if (code === 45 || code === 48) return 'fog'
   if (code === 2 || code === 3) return 'cloudy'
   return 'clear'
-}
-
-const describeWeatherCode = (code: number): string => {
-  if (code === 0) return 'Despejado'
-  if (code === 1) return 'Mayormente despejado'
-  if (code === 2) return 'Parcialmente nublado'
-  if (code === 3) return 'Nublado'
-  if (code === 45 || code === 48) return 'Niebla'
-  if (code >= 51 && code <= 57) return 'Llovizna'
-  if ((code >= 61 && code <= 67) || (code >= 80 && code <= 82)) return 'Lluvia'
-  if ((code >= 71 && code <= 77) || code === 85 || code === 86) return 'Nieve'
-  if (code >= 95) return 'Tormenta'
-  return 'Templado'
-}
-
-const renderWeatherIcon = (code: number, isDay = true, size = 14) => {
-  if (code >= 95) return <CloudLightning size={size} aria-hidden />
-  if ((code >= 71 && code <= 77) || code === 85 || code === 86) {
-    return <Snowflake size={size} aria-hidden />
-  }
-  if ((code >= 51 && code <= 67) || (code >= 80 && code <= 82)) {
-    return <CloudRain size={size} aria-hidden />
-  }
-  if (code === 45 || code === 48) return <CloudFog size={size} aria-hidden />
-  if (code === 2) return <CloudSun size={size} aria-hidden />
-  if (code === 3) return <Cloud size={size} aria-hidden />
-  return isDay ? <Sun size={size} aria-hidden /> : <Moon size={size} aria-hidden />
 }
 
 const formatForecastDayLabel = (dateStr: string, index: number): string => {
@@ -1167,20 +1134,20 @@ export const DashboardSection = () => {
                   ·
                 </span>
                 <span className="dashboard-weather-icon">
-                  {renderWeatherIcon(weather.code, weather.isDay, 14)}
+                  <MascotIcon name={weatherCondition(weather.code, weather.isDay).icon} size={34} />
                 </span>
                 <span className="dashboard-weather-temp">{formattedTemp}</span>
-                <span className="dashboard-weather-desc">{weather.description}</span>
+                <span className="dashboard-weather-desc">{describeWeatherCode(weather.code)}</span>
                 <ChevronDown size={13} className="dashboard-weather-chevron" aria-hidden />
               </button>
             ) : weatherLoading ? (
               <span className="dashboard-weather-pill is-loading" aria-label="Cargando el clima">
-                <MapPin size={13} className="dashboard-weather-pin" aria-hidden />
+                <MascotIcon name="location" size={34} />
                 <span className="dashboard-weather-city">Buscando el clima…</span>
               </span>
             ) : (
               <button type="button" className="dashboard-weather-pill is-empty" onClick={() => void fetchWeatherData(true)} title="Volver a intentar">
-                <MapPin size={13} className="dashboard-weather-pin" aria-hidden />
+                <MascotIcon name="location" size={34} />
                 <span className="dashboard-weather-city">Clima no disponible · reintentar</span>
               </button>
             )}
@@ -1263,7 +1230,7 @@ export const DashboardSection = () => {
                       {formatForecastDayLabel(day.date, idx)}
                     </span>
                     <span className="dashboard-weather-day-icon">
-                      {renderWeatherIcon(day.code, true, 18)}
+                      <MascotIcon name={weatherCondition(day.code).icon} size={48} />
                     </span>
                     <span className="dashboard-weather-day-desc">
                       {describeWeatherCode(day.code)}

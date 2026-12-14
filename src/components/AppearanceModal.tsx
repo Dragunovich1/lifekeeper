@@ -1,3 +1,4 @@
+import { Wordmark } from './Wordmark'
 import { useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { RotateCcw, X } from 'lucide-react'
@@ -265,34 +266,7 @@ export const AppearanceModal = ({ open, onClose }: AppearanceModalProps) => {
                     aria-pressed={active}
                   >
                     <span className="appearance-logo-preview" aria-hidden>
-                      {logo.id === 'full' ? (
-                        <>
-                          <img
-                            src={preferences.mode === 'light' ? '/brand/isotipo-light.png?v=2' : '/brand/isotipo.png?v=2'}
-                            alt=""
-                            className="mark"
-                          />
-                          <img
-                            src={preferences.mode === 'light' ? '/brand/wordmark-light.png?v=3' : '/brand/wordmark.png?v=2'}
-                            alt=""
-                            className="wordmark"
-                          />
-                        </>
-                      ) : null}
-                      {logo.id === 'mark' ? (
-                        <img
-                          src={preferences.mode === 'light' ? '/brand/isotipo-light.png?v=2' : '/brand/isotipo.png?v=2'}
-                          alt=""
-                          className="mark"
-                        />
-                      ) : null}
-                      {logo.id === 'wordmark' ? (
-                        <img
-                          src={preferences.mode === 'light' ? '/brand/wordmark-light.png?v=3' : '/brand/wordmark.png?v=2'}
-                          alt=""
-                          className="wordmark"
-                        />
-                      ) : null}
+                      <Wordmark variant={logo.id} />
                     </span>
                     <span className="appearance-logo-label">{logo.label}</span>
                     <span className="appearance-logo-description">{logo.description}</span>

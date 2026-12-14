@@ -1,3 +1,5 @@
+import { Wordmark } from './Wordmark'
+import { MascotIcon } from './Mascot'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import {
@@ -6,13 +8,9 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
-  LogOut,
   Menu,
   Moon,
-  Palette,
-  Settings,
   Sun,
-  UserRound,
   X,
 } from 'lucide-react'
 import { useInsights } from '../hooks/useInsights'
@@ -81,9 +79,6 @@ export const Header = ({
   const alertBadgeTone =
     criticalCount > 0 ? 'is-critical' : warningCount > 0 ? 'is-warning' : 'is-info'
   const initials = getInitials(userName)
-  const isLightMode = preferences.mode === 'light'
-  const markSrc = isLightMode ? '/brand/isotipo-light.png?v=2' : '/brand/isotipo.png?v=2'
-  const wordmarkSrc = isLightMode ? '/brand/wordmark-light.png?v=3' : '/brand/wordmark.png?v=2'
   const nextThemeLabel = preferences.mode === 'dark' ? 'claro' : 'oscuro'
   const profileSection = sections.find((section) => section.key === 'profile')
   const navSections = sections.filter((section) => section.key !== 'profile')
@@ -292,51 +287,11 @@ export const Header = ({
       <div className="app-header-inner">
         <button
           type="button"
-          className={`app-header-brand logo-${preferences.logo}`}
+          className="app-header-brand"
           onClick={goHome}
           aria-label="Ir al dashboard"
         >
-          {preferences.logo === 'full' ? (
-            <>
-              <img
-                className="app-header-brand-mark"
-                src={markSrc}
-                alt=""
-                aria-hidden="true"
-                width={62}
-                height={62}
-                decoding="async"
-              />
-              <img
-                className="app-header-brand-wordmark"
-                src={wordmarkSrc}
-                alt="LifeKeeper"
-                width={150}
-                height={42}
-                decoding="async"
-              />
-            </>
-          ) : null}
-          {preferences.logo === 'mark' ? (
-            <img
-              className="app-header-brand-mark"
-              src={markSrc}
-              alt="LifeKeeper"
-              width={66}
-              height={66}
-              decoding="async"
-            />
-          ) : null}
-          {preferences.logo === 'wordmark' ? (
-            <img
-              className="app-header-brand-wordmark"
-              src={wordmarkSrc}
-              alt="LifeKeeper"
-              width={160}
-              height={48}
-              decoding="async"
-            />
-          ) : null}
+          <Wordmark variant={preferences.logo} />
         </button>
 
         <div
@@ -485,7 +440,7 @@ export const Header = ({
                       className="app-user-menu-item"
                       onClick={() => goTo(profileSection.key, profileSection.subSections[0].key)}
                     >
-                      <UserRound size={16} aria-hidden />
+                      <MascotIcon name="profile" />
                       Mi perfil
                     </button>
                   ) : null}
@@ -495,7 +450,7 @@ export const Header = ({
                     className="app-user-menu-item"
                     onClick={() => openPreferences('settings')}
                   >
-                    <Settings size={16} aria-hidden />
+                    <MascotIcon name="config" />
                     Configuración
                   </button>
                   <button
@@ -504,7 +459,7 @@ export const Header = ({
                     className="app-user-menu-item"
                     onClick={() => openPreferences('appearance')}
                   >
-                    <Palette size={16} aria-hidden />
+                    <MascotIcon name="appearance" />
                     Apariencia
                   </button>
                   <div className="app-user-menu-divider" />
@@ -517,7 +472,7 @@ export const Header = ({
                       onLock()
                     }}
                   >
-                    <LogOut size={16} aria-hidden />
+                    <MascotIcon name="lock" />
                     Bloquear ahora
                   </button>
                 </div>
@@ -550,6 +505,7 @@ export const Header = ({
               className={`app-mobile-link${activeSection ? '' : ' active'}`}
               onClick={goHome}
             >
+              <MascotIcon name="dashboard" />
               Dashboard
             </button>
             {navSections.map((section) => (
@@ -565,6 +521,7 @@ export const Header = ({
                       className={`app-mobile-link${isCurrent ? ' active' : ''}`}
                       onClick={() => goTo(section.key, subSection.key)}
                     >
+                      <MascotIcon name={subSection.key} />
                       {subSection.label}
                     </button>
                   )
@@ -598,6 +555,7 @@ export const Header = ({
                     onClick={() => goTo(openNavSection.key, subSection.key)}
                     aria-current={isCurrent ? 'page' : undefined}
                   >
+                    <MascotIcon name={subSection.key} size={32} />
                     <span>{subSection.label}</span>
                     {isCurrent ? <Check size={14} aria-hidden /> : null}
                   </button>
