@@ -1422,22 +1422,6 @@
   min-width: 0;
 }
 
-.kpi-icon {
-  display: grid;
-  place-items: center;
-  flex: 0 0 auto;
-  width: 36px;
-  height: 36px;
-  border-radius: 10px;
-  background: var(--color-accent-soft);
-  color: var(--color-accent-blue);
-}
-
-.kpi-icon svg {
-  width: 18px;
-  height: 18px;
-}
-
 .kpi-label {
   font-size: 0.8125rem;
   font-weight: 500;

@@ -1,8 +1,8 @@
 import type { FormEvent, ReactNode } from 'react'
 import { useEffect, useState } from 'react'
 import {
-  CalendarCheck, CloudDownload, Coins, Fingerprint, HeartPulse, LockKeyhole,
-  Mail, Moon, Settings, Sun,
+  CloudDownload, Fingerprint, LockKeyhole,
+  Mail, Moon, PawPrint, Settings, Sun, X,
 } from 'lucide-react'
 import { useAppDataUnsafe } from '../hooks/useAppData'
 import { loadProfileMeta, storeProfileMeta } from '../utils/storage'
@@ -58,7 +58,6 @@ function AuthScreen() {
   const [signup, setSignup] = useState(initialSignup)
   const [localError, setLocalError] = useState<string | null>(null)
   const [isLoading, setIsLoading] = useState(false)
-  const [showServerConfig, setShowServerConfig] = useState(false)
   const [serverUrlInput, setServerUrlInput] = useState<string>(() => getCustomServerUrl() || '')
   const [serverSavedMsg, setServerSavedMsg] = useState<string | null>(null)
   const [failedAttempts, setFailedAttempts] = useState<number>(() => {
@@ -265,39 +264,111 @@ function AuthScreen() {
   return (
     <div className="auth-layout">
       <div className="auth-frame">
+        <div className="auth-controls">
+          <PawPrint className="auth-paw" size={26} aria-hidden />
+          <div className="auth-theme" role="group" aria-label="Tema">
+            <button type="button" aria-pressed={isLightMode} aria-label="Modo claro"
+              onClick={() => updatePreferences({ mode: 'light' })}>
+              <Sun size={19} />
+            </button>
+            <button type="button" aria-pressed={!isLightMode} aria-label="Modo oscuro"
+              onClick={() => updatePreferences({ mode: 'dark' })}>
+              <Moon size={18} />
+            </button>
+          </div>
+          <button type="button" className="auth-settings" popoverTarget="auth-server" aria-label="Configurar servidor">
+            <Settings size={16} aria-hidden />
+            <span>Configurar servidor</span>
+          </button>
+          <div className="auth-server" id="auth-server" popover="auto">
+            <div className="auth-server-head">
+              <strong>Configurar servidor</strong>
+              <button type="button" popoverTarget="auth-server" popoverTargetAction="hide" aria-label="Cerrar">
+                <X size={18} />
+              </button>
+            </div>
+            <label htmlFor="auth-server-url">URL del servidor (dejá en blanco para usar el modo automático)</label>
+            <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
+              <input
+                id="auth-server-url"
+                type="url"
+                className="auth-input"
+                style={{ flex: 1, minWidth: '170px', fontSize: '0.8rem', padding: '0.4rem 0.6rem' }}
+                placeholder="https://app.lifekeeper.lat o http://192.168.0.52"
+                value={serverUrlInput}
+                onChange={(e) => setServerUrlInput(e.target.value)}
+              />
+              <button
+                type="button"
+                className="secondary-button"
+                style={{ fontSize: '0.75rem', padding: '0.4rem 0.75rem' }}
+                onClick={() => {
+                  setCustomServerUrl(serverUrlInput)
+                  setServerSavedMsg('Servidor guardado')
+                  setTimeout(() => setServerSavedMsg(null), 2500)
+                }}
+              >
+                Guardar
+              </button>
+            </div>
+            <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                className="secondary-button"
+                style={{ fontSize: '0.7rem', padding: '0.25rem 0.5rem' }}
+                onClick={() => {
+                  setServerUrlInput('http://192.168.0.52')
+                  setCustomServerUrl('http://192.168.0.52')
+                  setServerSavedMsg('Usando LAN 192.168.0.52')
+                  setTimeout(() => setServerSavedMsg(null), 2500)
+                }}
+              >
+                LAN (192.168.0.52)
+              </button>
+              <button
+                type="button"
+                className="secondary-button"
+                style={{ fontSize: '0.7rem', padding: '0.25rem 0.5rem' }}
+                onClick={() => {
+                  setServerUrlInput('https://app.lifekeeper.lat')
+                  setCustomServerUrl('https://app.lifekeeper.lat')
+                  setServerSavedMsg('Usando app.lifekeeper.lat')
+                  setTimeout(() => setServerSavedMsg(null), 2500)
+                }}
+              >
+                Dominio (app.lifekeeper.lat)
+              </button>
+              <button
+                type="button"
+                className="secondary-button"
+                style={{ fontSize: '0.7rem', padding: '0.25rem 0.5rem' }}
+                onClick={() => {
+                  setServerUrlInput('')
+                  setCustomServerUrl(null)
+                  setServerSavedMsg('Modo automático activo')
+                  setTimeout(() => setServerSavedMsg(null), 2500)
+                }}
+              >
+                Automático
+              </button>
+            </div>
+            {serverSavedMsg && (
+              <span style={{ fontSize: '0.75rem', color: 'var(--color-success)' }}>{serverSavedMsg}</span>
+            )}
+          </div>
+        </div>
         <main className="auth-stage">
-          <section
-            className={`auth-card auth-card-${mode}`}
-            aria-labelledby="auth-title"
-          >
+          <section className={`auth-card auth-card-${mode}`} aria-labelledby="auth-title">
             <aside className="auth-brand-panel">
-              <div className="auth-illustration" aria-hidden>
+              <div className="auth-illustration">
                 <Mascot pose={passwordFocused ? 'privacy' : authPoses[mode]} />
               </div>
-              <div className="auth-identity">
-                <Wordmark />
-                <p className="auth-brand-tagline">Tu centro privado para salud, finanzas y recuerdos.</p>
-              </div>
-              <ul className="auth-features">
-                <li><HeartPulse aria-hidden />Salud</li>
-                <li><Coins aria-hidden />Finanzas</li>
-                <li><CalendarCheck aria-hidden />Recordatorios</li>
-              </ul>
+              <p className="auth-motto">
+                Tu salud.<br />Tus finanzas.<br />Tus recuerdos.
+              </p>
             </aside>
-
-            <div className="auth-controls">
-              <div className="auth-theme" role="group" aria-label="Tema">
-                <button type="button" aria-pressed={isLightMode} aria-label="Modo claro"
-                  onClick={() => updatePreferences({ mode: 'light' })}>
-                  <Sun size={19} />
-                </button>
-                <button type="button" aria-pressed={!isLightMode} aria-label="Modo oscuro"
-                  onClick={() => updatePreferences({ mode: 'dark' })}>
-                  <Moon size={18} />
-                </button>
-              </div>
-            </div>
             <div className="auth-form-panel" key={mode}>
+              <Wordmark />
               <header className="auth-header">
                 <h1 className="auth-title" id="auth-title">
                   {mode === 'unlock'
@@ -311,7 +382,7 @@ function AuthScreen() {
                     ? 'Completá tus datos y elegí una contraseña maestra.'
                     : mode === 'restore'
                       ? 'Usá tu cuenta para vincular este dispositivo con tu bóveda.'
-                      : 'Ingresá con tu usuario o correo para abrir tu bóveda en este dispositivo.'}
+                      : 'Tu espacio privado, siempre a mano.'}
                 </p>
               </header>
 
@@ -536,6 +607,15 @@ function AuthScreen() {
               </form>
 
               <div className="auth-card-footer">
+                {mode !== 'restore' && (
+                  <>
+                    <div className="auth-divider">o</div>
+                    <button className="auth-restore" type="button" onClick={() => switchMode('restore')}>
+                      <CloudDownload size={19} aria-hidden />
+                      Restaurar bóveda desde la nube
+                    </button>
+                  </>
+                )}
                 <p>
                   {mode === 'unlock' && '¿No tenés cuenta? '}
                   <button
@@ -546,94 +626,6 @@ function AuthScreen() {
                     {mode === 'unlock' ? 'Creá tu bóveda' : 'Volver a iniciar sesión'}
                   </button>
                 </p>
-                <div className="auth-tools">
-                  {mode !== 'restore' && (
-                    <button type="button" onClick={() => switchMode('restore')}>
-                      <CloudDownload size={20} aria-hidden />
-                      <span>Restaurar bóveda<span className="auth-extended"> desde la nube</span></span>
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => setShowServerConfig((prev) => !prev)}
-                    aria-expanded={showServerConfig}
-                  >
-                    <Settings size={18} aria-hidden />
-                    {showServerConfig ? 'Ocultar servidor' : 'Configurar servidor'}
-                  </button>
-                </div>
-                {showServerConfig && (
-                  <div className="auth-server">
-                    <label htmlFor="auth-server-url">URL del servidor (dejá en blanco para usar el modo automático)</label>
-                    <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
-                      <input
-                        id="auth-server-url"
-                        type="url"
-                        className="auth-input"
-                        style={{ flex: 1, minWidth: '170px', fontSize: '0.8rem', padding: '0.4rem 0.6rem' }}
-                        placeholder="https://app.lifekeeper.lat o http://192.168.0.52"
-                        value={serverUrlInput}
-                        onChange={(e) => setServerUrlInput(e.target.value)}
-                      />
-                      <button
-                        type="button"
-                        className="secondary-button"
-                        style={{ fontSize: '0.75rem', padding: '0.4rem 0.75rem' }}
-                        onClick={() => {
-                          setCustomServerUrl(serverUrlInput)
-                          setServerSavedMsg('Servidor guardado')
-                          setTimeout(() => setServerSavedMsg(null), 2500)
-                        }}
-                      >
-                        Guardar
-                      </button>
-                    </div>
-                    <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
-                      <button
-                        type="button"
-                        className="secondary-button"
-                        style={{ fontSize: '0.7rem', padding: '0.25rem 0.5rem' }}
-                        onClick={() => {
-                          setServerUrlInput('http://192.168.0.52')
-                          setCustomServerUrl('http://192.168.0.52')
-                          setServerSavedMsg('Usando LAN 192.168.0.52')
-                          setTimeout(() => setServerSavedMsg(null), 2500)
-                        }}
-                      >
-                        LAN (192.168.0.52)
-                      </button>
-                      <button
-                        type="button"
-                        className="secondary-button"
-                        style={{ fontSize: '0.7rem', padding: '0.25rem 0.5rem' }}
-                        onClick={() => {
-                          setServerUrlInput('https://app.lifekeeper.lat')
-                          setCustomServerUrl('https://app.lifekeeper.lat')
-                          setServerSavedMsg('Usando app.lifekeeper.lat')
-                          setTimeout(() => setServerSavedMsg(null), 2500)
-                        }}
-                      >
-                        Dominio (app.lifekeeper.lat)
-                      </button>
-                      <button
-                        type="button"
-                        className="secondary-button"
-                        style={{ fontSize: '0.7rem', padding: '0.25rem 0.5rem' }}
-                        onClick={() => {
-                          setServerUrlInput('')
-                          setCustomServerUrl(null)
-                          setServerSavedMsg('Modo automático activo')
-                          setTimeout(() => setServerSavedMsg(null), 2500)
-                        }}
-                      >
-                        Automático
-                      </button>
-                    </div>
-                    {serverSavedMsg && (
-                      <span style={{ fontSize: '0.75rem', color: 'var(--color-success)' }}>{serverSavedMsg}</span>
-                    )}
-                  </div>
-                )}
               </div>
             </div>
           </section>

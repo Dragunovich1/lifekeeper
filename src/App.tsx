@@ -3,6 +3,7 @@ import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react'
 import './styles/app.css'
 import './styles/themes.css'
 import './styles/mobile.css'
+import { MascotFilters } from './components/Mascot'
 import { AuthGate } from './components/AuthGate'
 import { BackgroundFX } from './components/BackgroundFX'
 import { Header } from './components/Header'
@@ -477,6 +478,7 @@ function App() {
 
   return (
     <PreferencesProvider>
+      <MascotFilters />
       <BackgroundFX />
       <PageScrollbar />
       <AuthGate>

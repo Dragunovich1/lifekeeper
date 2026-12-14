@@ -23,3 +23,20 @@ export function MascotIcon({ name, size = 28 }: { name: string; size?: number })
     />
   )
 }
+
+// En modo oscuro recortamos el borde del sticker sin cambiar los blancos del interior.
+export function MascotFilters() {
+  return (
+    <svg width="0" height="0" aria-hidden style={{ position: 'absolute' }}>
+      <defs>
+        {[1, 2, 4].map((radius) => (
+          <filter key={radius} id={`mascot-edge-${radius}`}>
+            <feMorphology in="SourceAlpha" operator="erode" radius={radius} />
+            <feGaussianBlur stdDeviation="0.45" result="silhouette" />
+            <feComposite in="SourceGraphic" in2="silhouette" operator="in" />
+          </filter>
+        ))}
+      </defs>
+    </svg>
+  )
+}

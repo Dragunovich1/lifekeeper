@@ -14,29 +14,23 @@ import { createPortal } from 'react-dom'
 import {
   AlertTriangle,
   ArrowUpRight,
-  BellRing,
   CheckCircle2,
   ChevronDown,
   Compass,
   Droplets,
-  Dumbbell,
   Eye,
   EyeOff,
   FileText,
   HeartPulse,
   Info,
-  KeyRound,
   LocateFixed,
   MapPin,
-  Pill,
   RefreshCw,
-  Scale,
   Search,
   Share2,
   Sparkles,
   Thermometer,
   UserRound,
-  Wallet,
   Wind,
   X,
 } from 'lucide-react'
@@ -1448,9 +1442,7 @@ export const DashboardSection = () => {
       <div className="kpi-grid">
         <a className="kpi-tile" href="#utilities:reminders">
           <div className="kpi-tile-head">
-            <span className="kpi-icon">
-              <BellRing aria-hidden />
-            </span>
+            <MascotIcon name="reminders" size={40} />
             <span className="kpi-label">Recordatorios activos</span>
           </div>
           <span className="kpi-value">{upcomingReminders.length}</span>
@@ -1473,9 +1465,7 @@ export const DashboardSection = () => {
 
         <a className="kpi-tile" href="#health:medications">
           <div className="kpi-tile-head">
-            <span className="kpi-icon">
-              <Pill aria-hidden />
-            </span>
+            <MascotIcon name="medications" size={40} />
             <span className="kpi-label">Salud y medicación</span>
           </div>
           <span className="kpi-value">{activeMeds.length}</span>
@@ -1515,9 +1505,7 @@ export const DashboardSection = () => {
 
         <a className="kpi-tile" href="#personal:finances">
           <div className="kpi-tile-head">
-            <span className="kpi-icon">
-              <Wallet aria-hidden />
-            </span>
+            <MascotIcon name="finances" size={40} />
             <span className="kpi-label">Balance del mes</span>
             <button
               type="button"
@@ -1527,13 +1515,12 @@ export const DashboardSection = () => {
                 setShowMonthBalance((prev) => !prev)
               }}
               style={{
-                marginLeft: 'auto',
                 background: 'transparent',
                 border: 'none',
                 cursor: 'pointer',
                 color: 'var(--color-text-muted)',
                 padding: '0.55rem',
-                margin: '-0.4rem',
+                margin: '-0.4rem 0 -0.4rem -0.4rem',
                 display: 'inline-flex',
                 alignItems: 'center',
               }}
@@ -1576,9 +1563,7 @@ export const DashboardSection = () => {
 
         <a className="kpi-tile" href="#security:passwords">
           <div className="kpi-tile-head">
-            <span className="kpi-icon">
-              <KeyRound aria-hidden />
-            </span>
+            <MascotIcon name="passwords" size={40} />
             <span className="kpi-label">Seguridad y bienestar</span>
           </div>
           <span className="kpi-value">{passwords}</span>
@@ -1606,9 +1591,7 @@ export const DashboardSection = () => {
 
         <a className="kpi-tile" href="#personal:workouts">
           <div className="kpi-tile-head">
-            <span className="kpi-icon">
-              <Dumbbell aria-hidden />
-            </span>
+            <MascotIcon name="workouts" size={40} />
             <span className="kpi-label">Entrenamientos</span>
           </div>
           <span className="kpi-value">{thisMonthWorkoutsCount}</span>
@@ -1629,9 +1612,7 @@ export const DashboardSection = () => {
 
         <a className="kpi-tile" href="#health:hydration">
           <div className="kpi-tile-head">
-            <span className="kpi-icon">
-              <Droplets aria-hidden />
-            </span>
+            <MascotIcon name="hydration" size={40} />
             <span className="kpi-label">Hidratación diaria</span>
           </div>
           <span className="kpi-value">{displayWaterCurrent}</span>
@@ -1657,9 +1638,7 @@ export const DashboardSection = () => {
 
         <a className="kpi-tile" href="#profile">
           <div className="kpi-tile-head">
-            <span className="kpi-icon">
-              <Scale aria-hidden />
-            </span>
+            <MascotIcon name="measurements" size={40} />
             <span className="kpi-label">IMC y Biometría</span>
           </div>
           <span className="kpi-value">
